@@ -16,6 +16,7 @@ enum Probe {
             do {
                 let snap = try await client.refresh()
                 printReport(snap)
+                if let why = client.absencesProblem { print("Pending absences not counted: \(why)\n") }
             } catch {
                 let msg = (error as? BizneoError)?.errorDescription ?? error.localizedDescription
                 print("\nERROR: \(msg)")
@@ -45,8 +46,12 @@ enum Probe {
         }
         if let ml = s.monthLoggedMin { print("  Month logged so far: \(TimeFmt.plain(ml))") }
         if !s.pending.isEmpty {
-            print("\nPending change requests:")
+            print("\nPending changes:")
             for p in s.pending.sorted(by: { $0.dateString < $1.dateString }) {
+                if let type = p.absenceType {
+                    print("  \(p.dateString)  absence \(type)  (\(TimeFmt.signed(p.deltaMin)))")
+                    continue
+                }
                 let proposed = p.proposedMin.map { TimeFmt.plain($0) } ?? "?"
                 print("  \(p.dateString)  request \(p.id)  proposes \(proposed)  (Δ \(TimeFmt.signed(p.deltaMin)))  state=\(p.state ?? "?")")
             }
@@ -64,6 +69,7 @@ enum Probe {
         if let h = try? await client.fetchHubChrono() { write("hub_chrono.html", h) }
         let now = Date()
         let cal = Calculator.madridCalendar(weekStartsMonday: config.weekStartsMonday)
+        if let a = try? await client.fetchAbsences(year: cal.component(.year, from: now)) { write("absences.html", a) }
         if let m = try? await client.fetchMonthLogs(month: cal.component(.month, from: now),
                                                     year: cal.component(.year, from: now)) {
             write("my_logs.html", m)

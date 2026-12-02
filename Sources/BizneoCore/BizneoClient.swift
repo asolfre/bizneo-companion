@@ -126,6 +126,31 @@ public final class BizneoClient {
         try await get("/time-attendance/logged-time-requests/\(id)")
     }
 
+    public func fetchAbsences(year: Int) async throws -> String {
+        try await get("/absences/user/\(config.userId)/calendar?template=calendar&year=\(year)")
+    }
+
+    /// Why the last refresh counted no pending absences although asked to, or nil.
+    /// `--probe` prints it; the menu doesn't, since the balances are still right
+    /// without them.
+    public private(set) var absencesProblem: String?
+
+    /// This year's absences awaiting approval. Never throws: without them the refresh
+    /// still has everything else, so a failure only records `absencesProblem`.
+    private func pendingAbsences(year: Int) async -> [PendingAbsence] {
+        absencesProblem = nil
+        guard config.includePending else { return [] }
+        do {
+            if let list = TimesheetParser.parsePendingAbsences(try await fetchAbsences(year: year), year: year) {
+                return list
+            }
+            absencesProblem = "the absences page has no 12-month calendar"
+        } catch {
+            absencesProblem = (error as? BizneoError)?.errorDescription ?? error.localizedDescription
+        }
+        return []
+    }
+
     // MARK: - High-level refresh
 
     /// Fetch everything and assemble a snapshot for `now`.
@@ -136,17 +161,21 @@ public final class BizneoClient {
 
         async let hubHTML = fetchHubChrono()
         async let monthHTML = fetchMonthLogs(month: month, year: year)
+        async let absenceDays = pendingAbsences(year: year)
         let hub = try await hubHTML
         let logs = try await monthHTML
+        let absences = await absenceDays
 
         let hubChrono = TimesheetParser.parseHubChrono(hub)
         let chronoState = TimesheetParser.parseChronoState(hub)
         let monthBalance = TimesheetParser.parseMonthBalance(logs)
         let monthLogged = TimesheetParser.parseMonthLogged(logs)
         let days = TimesheetParser.parseDays(logs)
+        let today = Calculator.ymd(now, cal)
 
-        // Resolve pending change-requests → proposed durations (current month).
+        // Resolve pending change-requests → proposed durations, plus pending absences (current month).
         let pending = await resolvePending(in: days)
+            + Calculator.absenceRequests(absences, days: days, dayOffNames: config.dayOffScheduleNames, today: today)
 
         var snapshot = Calculator.makeSnapshot(
             config: config,
@@ -160,7 +189,8 @@ public final class BizneoClient {
 
         // Year-to-date = cached past months (Jan..prev) + current month (live).
         if config.enableYearTotal {
-            snapshot.year = try await computeYear(currentMonth: month, year: year, current: snapshot.month)
+            snapshot.year = try await computeYear(currentMonth: month, year: year, current: snapshot.month,
+                                                  absences: absences, today: today)
             // The year figure counts pending change-requests from past months, so surface
             // those requests too — otherwise the menu shows a pending total with nothing
             // explaining it after a month rollover. Must run *after* computeYear, which
@@ -202,16 +232,19 @@ public final class BizneoClient {
     private var yearCacheStamp = Date.distantPast
     private let yearCacheTTL: TimeInterval = 3 * 3600
 
-    private func computeMonthTotal(month: Int, year: Int) async throws -> MonthTotal {
+    private func computeMonthTotal(month: Int, year: Int, absences: [PendingAbsence],
+                                   today: String) async throws -> MonthTotal {
         let html = try await fetchMonthLogs(month: month, year: year)
         let days = TimesheetParser.parseDays(html)
         let balance = Calculator.dayOffCorrectedSum(days: days, dayOffNames: config.dayOffScheduleNames)
         let pending = await resolvePending(in: days)
+            + Calculator.absenceRequests(absences, days: days, dayOffNames: config.dayOffScheduleNames, today: today)
         let delta = pending.reduce(0) { $0 + $1.deltaMin }
         return MonthTotal(balanceMin: balance, pendingDeltaMin: delta, pending: pending)
     }
 
-    private func computeYear(currentMonth: Int, year: Int, current: PeriodStat) async throws -> PeriodStat {
+    private func computeYear(currentMonth: Int, year: Int, current: PeriodStat,
+                             absences: [PendingAbsence], today: String) async throws -> PeriodStat {
         // Invalidate cache on year rollover or TTL expiry.
         if yearCacheYear != year || Date().timeIntervalSince(yearCacheStamp) > yearCacheTTL {
             yearCache.removeAll()
@@ -223,7 +256,7 @@ public final class BizneoClient {
         if currentMonth > 1 {
             for m in 1..<currentMonth {
                 if yearCache[m] == nil {
-                    yearCache[m] = (try? await computeMonthTotal(month: m, year: year))
+                    yearCache[m] = (try? await computeMonthTotal(month: m, year: year, absences: absences, today: today))
                         ?? MonthTotal(balanceMin: 0, pendingDeltaMin: 0, pending: [])
                 }
                 pastBalance += yearCache[m]?.balanceMin ?? 0
