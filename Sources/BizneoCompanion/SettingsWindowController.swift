@@ -278,7 +278,7 @@ private struct SettingsView: View {
                 ForEach(refreshOptions, id: \.self) { Text(minutesLabel($0)).tag($0) }
             }
             Toggle("Week starts on Monday", isOn: $cfg.weekStartsMonday)
-            Toggle("Include pending change requests", isOn: $cfg.includePending)
+            Toggle("Include pending change requests and absences", isOn: $cfg.includePending)
             Toggle("Show year-to-date total", isOn: $cfg.enableYearTotal)
             Toggle("Count up between refreshes", isOn: $cfg.liveTick)
             Toggle("Show seconds in the menu bar while working", isOn: $cfg.barShowSecondsWhileWorking)

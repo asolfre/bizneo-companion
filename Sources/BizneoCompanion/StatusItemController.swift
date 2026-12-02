@@ -553,8 +553,15 @@ final class StatusItemController: NSObject {
 
     private func pendingItem(_ p: PendingRequest) -> NSMenuItem {
         let when = prettyDate(p.dateString)
-        let proposed = p.proposedMin.map { TimeFmt.plain($0) } ?? "?"
         let delta = TimeFmt.signed(p.deltaMin)
+        if let type = p.absenceType {
+            let item = NSMenuItem(title: "\(when): \(type)  (\(delta))",
+                                  action: #selector(openAbsences), keyEquivalent: "")
+            item.target = self
+            item.toolTip = "Time off awaiting approval — click to open your Bizneo calendar."
+            return item
+        }
+        let proposed = p.proposedMin.map { TimeFmt.plain($0) } ?? "?"
         let item = NSMenuItem(title: "\(when): proposes \(proposed)  (\(delta))",
                               action: #selector(openRequest(_:)), keyEquivalent: "")
         item.target = self
@@ -706,6 +713,12 @@ final class StatusItemController: NSObject {
         guard let id = sender.representedObject as? String,
               let url = URL(string: "https://\(config.host)/time-attendance/logged-time-requests/\(id)") else { return }
         NSWorkspace.shared.open(url)
+    }
+
+    @objc private func openAbsences() {
+        if let url = URL(string: "https://\(config.host)/absences/my-own") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     @objc private func openSettings() {
