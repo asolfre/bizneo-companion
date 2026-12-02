@@ -35,27 +35,45 @@ public struct DayLog: Equatable {
     }
 }
 
-/// A pending "Request for change in the time logs" awaiting approval.
+/// A pending "Request for change in the time logs" awaiting approval, or one day of
+/// a pending absence (`absenceType` set; see `Calculator.absenceRequests`).
 public struct PendingRequest: Equatable {
     public var id: String
     public var dateString: String
     public var proposedMin: Int?       // proposed total duration if approved
     public var currentLoggedMin: Int?  // what is counted now for that day
     public var state: String?          // e.g. "pending" if exposed by the detail page
+    public var absenceType: String?    // e.g. "Vacation - (Second half)"; nil for a change request
 
     public init(id: String, dateString: String, proposedMin: Int? = nil,
-                currentLoggedMin: Int? = nil, state: String? = nil) {
+                currentLoggedMin: Int? = nil, state: String? = nil, absenceType: String? = nil) {
         self.id = id
         self.dateString = dateString
         self.proposedMin = proposedMin
         self.currentLoggedMin = currentLoggedMin
         self.state = state
+        self.absenceType = absenceType
     }
 
     /// Extra minutes this request adds vs. what's currently counted.
     public var deltaMin: Int {
         guard let p = proposedMin else { return 0 }
         return p - (currentLoggedMin ?? 0)
+    }
+}
+
+/// One day of an absence (time off) still awaiting approval, from the absences calendar.
+public struct PendingAbsence: Equatable {
+    public var id: String          // the absence's id; a multi-day absence repeats it
+    public var dateString: String  // "yyyy-MM-dd"
+    public var type: String        // e.g. "Vacation - (Second half)"
+    public var halfDay: Bool
+
+    public init(id: String, dateString: String, type: String, halfDay: Bool) {
+        self.id = id
+        self.dateString = dateString
+        self.type = type
+        self.halfDay = halfDay
     }
 }
 

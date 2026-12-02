@@ -235,6 +235,70 @@ final class ParserTests: XCTestCase {
         XCTAssertTrue(Calculator.mergePending([]).isEmpty)
     }
 
+    // MARK: pending absences (time off awaiting approval)
+
+    func testParsePendingAbsences() throws {
+        let html = try fixture("absences")
+        let list = try XCTUnwrap(TimesheetParser.parsePendingAbsences(html, year: 2026))
+        // February's spill-over copy of Mar 2, the approved Mar 11 and the rejected Mar 4 are skipped.
+        XCTAssertEqual(list.map(\.dateString),
+                       ["2026-03-02", "2026-03-12", "2026-03-13", "2026-03-14", "2026-03-15", "2026-03-16"])
+        XCTAssertEqual(list.first, PendingAbsence(id: "9000001", dateString: "2026-03-02", type: "Type A", halfDay: false))
+        XCTAssertEqual(list[1], PendingAbsence(id: "9000002", dateString: "2026-03-12",
+                                               type: "Type B - (Second half)", halfDay: true))
+        // Mar 16's cell lists its attributes in another order.
+        XCTAssertEqual(list.last, PendingAbsence(id: "9000003", dateString: "2026-03-16", type: "Type B", halfDay: false))
+
+        // Dates come from each month's position: with one missing they'd shift, so nothing.
+        var eleven = html
+        eleven.replaceSubrange(try XCTUnwrap(eleven.range(of: #"class="calendar-month""#)), with: #"class="x""#)
+        XCTAssertNil(TimesheetParser.parsePendingAbsences(eleven, year: 2026))
+        XCTAssertNil(TimesheetParser.parsePendingAbsences("", year: 2026))
+    }
+
+    func testAbsenceRequests() throws {
+        let absences = try XCTUnwrap(TimesheetParser.parsePendingAbsences(try fixture("absences"), year: 2026))
+        // Rows as my-logs shows them: workdays at a full deficit, the weekend without a balance.
+        let days = [
+            DayLog(dateString: "2026-03-02", scheduleName: "Mon-Thu", expectedMin: 480, loggedMin: 0, balanceMin: -480),
+            DayLog(dateString: "2026-03-12", scheduleName: "Mon-Thu", expectedMin: 480, loggedMin: 0, balanceMin: -480),
+            DayLog(dateString: "2026-03-13", scheduleName: "Friday", expectedMin: 360, loggedMin: 0, balanceMin: -360),
+            DayLog(dateString: "2026-03-14"), DayLog(dateString: "2026-03-15"),
+            DayLog(dateString: "2026-03-16", scheduleName: "Mon-Thu", expectedMin: 480, loggedMin: 0, balanceMin: -480),
+        ]
+        let reqs = Calculator.absenceRequests(absences, days: days, dayOffNames: ["Fridom"], today: "2026-03-13")
+        // Full day → 8:00, half day → 4:00, the Friday → 6:00; weekend: no balance; Mar 16: after today.
+        XCTAssertEqual(reqs.map(\.dateString), ["2026-03-02", "2026-03-12", "2026-03-13"])
+        XCTAssertEqual(reqs.map(\.deltaMin), [480, 240, 360])
+        XCTAssertEqual(reqs.first?.absenceType, "Type A")
+
+        // Once Mar 16 has come it counts too, and both days of absence 9000003 stay listed.
+        let later = Calculator.absenceRequests(absences, days: days, dayOffNames: ["Fridom"], today: "2026-03-16")
+        XCTAssertEqual(Calculator.mergePending([later]).filter { $0.id == "9000003" }.map(\.dateString),
+                       ["2026-03-13", "2026-03-16"])
+
+        // A day off is corrected already, and a day whose row shows no balance isn't counted
+        // by Bizneo; days without a row (here all others) get nothing either.
+        let fridom = [DayLog(dateString: "2026-03-13", scheduleName: "Fridom", expectedMin: 360,
+                             loggedMin: 0, balanceMin: -360),
+                      DayLog(dateString: "2026-03-12", scheduleName: "Mon-Thu", expectedMin: 480)]
+        XCTAssertTrue(Calculator.absenceRequests(absences, days: fridom, dayOffNames: ["Fridom"],
+                                                 today: "2026-03-31").isEmpty)
+
+        // In the snapshot they're pending: Bizneo's own figure stays as it is.
+        var cfg = Config()
+        cfg.includePending = true
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        let now = c.date(from: DateComponents(year: 2026, month: 3, day: 13, hour: 12))!
+        let snap = Calculator.makeSnapshot(config: cfg, hubChrono: nil, monthBalanceMin: nil, monthLoggedMin: nil,
+                                           days: days, pending: reqs, now: now)
+        XCTAssertEqual(snap.week.officialBalanceMin, -480 - 360)    // Mon 9 .. Fri 13
+        XCTAssertEqual(snap.week.pendingDeltaMin, 240 + 360)
+        XCTAssertEqual(snap.month.pendingDeltaMin, 480 + 240 + 360)
+        XCTAssertEqual(snap.today.projectedBalanceMin, 0)
+    }
+
     // MARK: menu-bar clock state
 
     /// Bizneo reports "never checked in" and "checked out" as the same `.stopped`

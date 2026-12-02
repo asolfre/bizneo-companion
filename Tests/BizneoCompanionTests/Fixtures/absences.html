@@ -1,0 +1,105 @@
+<!-- Hand-written in the markup of Bizneo's absences calendar
+     (/absences/user/{id}/calendar?template=calendar&year=2026). Ids, absence types and
+     dates are made up. The Rejected cell is hypothetical: no capture has shown one. -->
+<div id="main-content" class="main-container">
+  <div class="cell ">
+      <span data-tooltip="true" data-type="none" data-trigger="click" data-size="medium" data-get-from="#kpi-unapproved-tooltip">
+        <span class="text-l font-bold text-nowrap">
+          5d
+        </span>
+        <span class="text-m text-nowrap">Pending</span>
+      </span>
+      <div id="kpi-unapproved-tooltip" class="hidden">
+        <dl class="description-list">
+            <dt class="list-term">Type B </dt>
+            <dd class="term-description">
+              5d
+            </dd>
+        </dl>
+      </div>
+  </div>
+      <div class="card border border-grey-70 internal-sidebar mt-4">
+  <div class="calendar-year">
+    <div class="calendar-month">
+      <p class="font-bold">January</p>
+      <div class="days">
+        <a href="/absences/absences/new?user_id=1000001&amp;year=2026&amp;absence[requested_days]=2026-01-07" class="day" data-type="none" data-month-day="7" hx-get="/absences/absences/new?user_id=1000001&amp;year=2026&amp;absence[requested_days]=2026-01-07" hx-swap="modal">
+  <span class="day-content"><span class="day-text">7</span></span>
+</a>
+      </div>
+    </div>
+    <div class="calendar-month">
+      <p class="font-bold">February</p>
+      <div class="days">
+        <a href="/absences/absences/new?user_id=1000001&amp;year=2026&amp;absence[requested_days]=2026-02-27" class="day" data-type="none" data-month-day="27" hx-get="/absences/absences/new?user_id=1000001&amp;year=2026&amp;absence[requested_days]=2026-02-27" hx-swap="modal">
+  <span class="day-content"><span class="day-text">27</span></span>
+</a><a href="/absences/absences/9000001" title="Type A (Pending)" class="day out is-emerald unapproved" data-tooltip="" data-type="none" data-month-day="2" hx-get="/absences/absences/9000001" hx-swap="modal">
+  <span class="day-content"><span class="day-text">2</span></span>
+</a>
+      </div>
+    </div>
+    <div class="calendar-month">
+      <p class="font-bold">March</p>
+      <div class="days">
+        <a href="/absences/absences/9000001" title="Type A (Pending)" class="day is-emerald unapproved" data-tooltip="" data-type="none" data-month-day="2" hx-get="/absences/absences/9000001" hx-swap="modal">
+  <span class="day-content"><span class="day-text">2</span></span>
+</a><a href="/absences/absences/9000004" title="Type A (Rejected)" class="day is-emerald unapproved" data-tooltip="" data-type="none" data-month-day="4" hx-get="/absences/absences/9000004" hx-swap="modal">
+  <span class="day-content"><span class="day-text">4</span></span>
+</a><a href="/absences/absences/9000005" title="Type A (Approved)" class="day is-emerald approved" data-tooltip="" data-type="none" data-month-day="11" hx-get="/absences/absences/9000005" hx-swap="modal">
+  <span class="day-content"><span class="day-text">11</span></span>
+</a><a href="/absences/absences/9000002" title="Type B  - (Second half) (Pending)" class="day is-yellow unapproved" data-tooltip="" data-type="none" data-month-day="12" hx-get="/absences/absences/9000002" hx-swap="modal">
+  <span class="day-content"><span class="day-text">12</span></span>
+</a><a href="/absences/absences/9000003" title="Type B  (Pending)" class="day is-yellow unapproved is-range-start" data-tooltip="" data-type="none" data-month-day="13" hx-get="/absences/absences/9000003" hx-swap="modal">
+  <span class="day-content"><span class="day-text">13</span></span>
+</a><a href="/absences/absences/9000003" title="Type B  (Pending)" class="day is-yellow unapproved no-working-day is-range" data-tooltip="" data-type="none" data-month-day="14" hx-get="/absences/absences/9000003" hx-swap="modal">
+  <span class="day-content"><span class="day-text">14</span></span>
+</a><a href="/absences/absences/9000003" title="Type B  (Pending)" class="day is-yellow unapproved no-working-day is-range" data-tooltip="" data-type="none" data-month-day="15" hx-get="/absences/absences/9000003" hx-swap="modal">
+  <span class="day-content"><span class="day-text">15</span></span>
+</a><a class="day is-yellow unapproved is-range-end" data-month-day="16" title="Type B  (Pending)" data-type="none" href="/absences/absences/9000003" hx-get="/absences/absences/9000003" hx-swap="modal">
+  <span class="day-content"><span class="day-text">16</span></span>
+</a><a href="/absences/absences/new?user_id=1000001&amp;year=2026&amp;absence[requested_days]=2026-03-19" title="Holiday A (Public holiday)" class="day holiday" data-tooltip="" data-type="none" data-month-day="19" hx-get="/absences/absences/new?user_id=1000001&amp;year=2026&amp;absence[requested_days]=2026-03-19" hx-swap="modal">
+  <span class="day-content"><span class="day-text">19</span></span>
+</a><a href="/absences/absences/new?user_id=1000001&amp;year=2026&amp;absence[requested_days]=2026-03-20" class="day" data-type="none" data-month-day="20" hx-get="/absences/absences/new?user_id=1000001&amp;year=2026&amp;absence[requested_days]=2026-03-20" hx-swap="modal">
+  <span class="day-content"><span class="day-text">20</span></span>
+</a>
+      </div>
+    </div>
+    <div class="calendar-month">
+      <p class="font-bold">April</p>
+      <div class="days"></div>
+    </div>
+    <div class="calendar-month">
+      <p class="font-bold">May</p>
+      <div class="days"></div>
+    </div>
+    <div class="calendar-month">
+      <p class="font-bold">June</p>
+      <div class="days"></div>
+    </div>
+    <div class="calendar-month">
+      <p class="font-bold">July</p>
+      <div class="days"></div>
+    </div>
+    <div class="calendar-month">
+      <p class="font-bold">August</p>
+      <div class="days"></div>
+    </div>
+    <div class="calendar-month">
+      <p class="font-bold">September</p>
+      <div class="days"></div>
+    </div>
+    <div class="calendar-month">
+      <p class="font-bold">October</p>
+      <div class="days"></div>
+    </div>
+    <div class="calendar-month">
+      <p class="font-bold">November</p>
+      <div class="days"></div>
+    </div>
+    <div class="calendar-month">
+      <p class="font-bold">December</p>
+      <div class="days"></div>
+    </div>
+  </div>
+      </div>
+</div>

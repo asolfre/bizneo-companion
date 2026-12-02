@@ -42,7 +42,8 @@ public enum Calculator {
 
     /// Merge pending change-requests from several months into one display list.
     ///
-    /// Deduplicates by request id — **earlier lists win**, so callers pass the
+    /// Deduplicates by request id and date (one absence covers several days, all
+    /// sharing its id) — **earlier lists win**, so callers pass the
     /// freshest (current-month) list first and a stale cached copy can never
     /// shadow it. Sorted by date because the caller's source is a dictionary's
     /// `.values`, which has no defined order.
@@ -50,9 +51,27 @@ public enum Calculator {
         var seen = Set<String>()
         var out: [PendingRequest] = []
         for list in lists {
-            for r in list where seen.insert(r.id).inserted { out.append(r) }
+            for r in list where seen.insert(r.id + " " + r.dateString).inserted { out.append(r) }
         }
         return out.sorted { $0.dateString < $1.dateString }
+    }
+
+    /// Pending absences as pending changes, one per day. A day up to `today` that
+    /// Bizneo still counts (its row shows a balance) gets its expected hours back,
+    /// half of them on a half day. Weekends, holidays and approved absences show no
+    /// balance, and day-off days are corrected already, so they get nothing. Later
+    /// days are left out: no period total includes them yet.
+    public static func absenceRequests(_ absences: [PendingAbsence], days: [DayLog],
+                                       dayOffNames: [String], today: String) -> [PendingRequest] {
+        let byDate = Dictionary(days.map { ($0.dateString, $0) }, uniquingKeysWith: { a, _ in a })
+        return absences.compactMap { a in
+            guard a.dateString <= today, let d = byDate[a.dateString], d.balanceMin != nil,
+                  !d.isDayOff(dayOffNames), let expected = d.expectedMin, expected > 0 else { return nil }
+            let logged = d.loggedMin ?? 0
+            return PendingRequest(id: a.id, dateString: a.dateString,
+                                  proposedMin: logged + (a.halfDay ? expected / 2 : expected),
+                                  currentLoggedMin: logged, absenceType: a.type)
+        }
     }
 
     /// The period whose backlog "Leave by" should clear, per `Config.leaveByScope`.

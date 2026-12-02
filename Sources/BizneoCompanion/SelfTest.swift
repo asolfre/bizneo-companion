@@ -250,6 +250,49 @@ enum SelfTest {
               "empty cache leaves current month intact")
         check(Calculator.mergePending([]).isEmpty, "merging nothing yields nothing")
 
+        print("pending absences:")
+        let absHTML = load("absences.html")
+        let absences = TimesheetParser.parsePendingAbsences(absHTML, year: 2026) ?? []
+        // February's spill-over copy of Mar 2, the approved Mar 11 and the rejected Mar 4 are skipped.
+        check(absences.map(\.dateString) == ["2026-03-02", "2026-03-12", "2026-03-13", "2026-03-14",
+                                             "2026-03-15", "2026-03-16"],
+              "pending days only, from the right month", absences.map(\.dateString))
+        check(absences.first == PendingAbsence(id: "9000001", dateString: "2026-03-02", type: "Type A", halfDay: false),
+              "full day: id, type", absences.first as Any)
+        check(absences.dropFirst().first == PendingAbsence(id: "9000002", dateString: "2026-03-12",
+                                                           type: "Type B - (Second half)", halfDay: true),
+              "half day recognised", absences.dropFirst().first as Any)
+        check(absences.last?.id == "9000003" && absences.last?.type == "Type B",
+              "attributes in another order still read", absences.last as Any)
+        var eleven = absHTML
+        if let r = eleven.range(of: #"class="calendar-month""#) { eleven.replaceSubrange(r, with: #"class="x""#) }
+        check(TimesheetParser.parsePendingAbsences(eleven, year: 2026) == nil, "11 months → nothing (dates would shift)")
+        let absDays = [
+            DayLog(dateString: "2026-03-02", scheduleName: "Mon-Thu", expectedMin: 480, loggedMin: 0, balanceMin: -480),
+            DayLog(dateString: "2026-03-12", scheduleName: "Mon-Thu", expectedMin: 480, loggedMin: 0, balanceMin: -480),
+            DayLog(dateString: "2026-03-13", scheduleName: "Friday", expectedMin: 360, loggedMin: 0, balanceMin: -360),
+            DayLog(dateString: "2026-03-14"), DayLog(dateString: "2026-03-15"),
+            DayLog(dateString: "2026-03-16", scheduleName: "Mon-Thu", expectedMin: 480, loggedMin: 0, balanceMin: -480),
+        ]
+        let absReqs = Calculator.absenceRequests(absences, days: absDays, dayOffNames: ["Fridom"], today: "2026-03-13")
+        check(absReqs.map(\.deltaMin) == [480, 240, 360], "full 8:00, half 4:00, Friday 6:00; weekend and later days nothing",
+              absReqs.map(\.deltaMin))
+        let absLater = Calculator.absenceRequests(absences, days: absDays, dayOffNames: ["Fridom"], today: "2026-03-16")
+        check(Calculator.mergePending([absLater]).filter { $0.id == "9000003" }.count == 2,
+              "two days of one absence stay two entries", Calculator.mergePending([absLater]).map(\.dateString))
+        let absFridom = [DayLog(dateString: "2026-03-13", scheduleName: "Fridom", expectedMin: 360,
+                                loggedMin: 0, balanceMin: -360),
+                         DayLog(dateString: "2026-03-12", scheduleName: "Mon-Thu", expectedMin: 480)]
+        check(Calculator.absenceRequests(absences, days: absFridom, dayOffNames: ["Fridom"], today: "2026-03-31").isEmpty,
+              "day off, or a row without a balance → nothing")
+        let absNow = c.date(from: DateComponents(year: 2026, month: 3, day: 13, hour: 12))!
+        let absSnap = Calculator.makeSnapshot(config: cfg, hubChrono: nil, monthBalanceMin: nil, monthLoggedMin: nil,
+                                              days: absDays, pending: absReqs, now: absNow)
+        check(absSnap.week.officialBalanceMin == -840 && absSnap.week.pendingDeltaMin == 600,
+              "week: official as Bizneo has it, absences pending",
+              (absSnap.week.officialBalanceMin, absSnap.week.pendingDeltaMin))
+        check(absSnap.today.projectedBalanceMin == 0, "today's absence clears today", absSnap.today.projectedBalanceMin)
+
         print("config defaults:")
         let dc = Config()
         check(dc.barMetric == .week, "default barMetric == week", dc.barMetric.rawValue)

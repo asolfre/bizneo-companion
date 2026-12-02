@@ -28,8 +28,8 @@ orange:
 ## Why you'll like it
 
 - 👀 **Always visible** — your balance sits in the menu bar; glance instead of logging in.
-- ➕ **Counts what's pending** — unapproved time‑edit requests are folded in, so the
-  number matches reality, not just what's been approved.
+- ➕ **Counts what's pending** — unapproved time‑edit requests and time off are folded
+  in, so the number matches reality, not just what's been approved.
 - 🟢 **Net ahead/behind at a glance** — the bar shows your **cumulative week** by
   default (green when you've banked extra, red when you owe time).
 - 🕒 **Clock in/out from the menu** — check in (with project), break, resume, check out.
@@ -133,7 +133,8 @@ Then click **Test connection** in Settings → Account to check all three before
   `week`). **Red = behind, green = ahead.** Week/month/year are cumulative, so the
   bar reflects extra time you banked earlier in the period.
 - **The dropdown** breaks it down by today / week / month / year. When unapproved
-  edits exist you'll see `(official …, +… pending)` so you know what's provisional.
+  edits or time off exist you'll see `(official …, +… pending)` so you know what's
+  provisional.
 - **Clock controls** appear based on your current state: *Check in* when you're out,
   *Take break / Check out* while working, *Resume / Check out* on a break.
 - **The bar icon tells you what the clock is doing** — and shouts when you've
@@ -211,7 +212,7 @@ Highlights:
 | `defaultTelework` | Clock in/resume as telework | `true` |
 | `defaultProjectId` | Project for the quick check‑in | `null` |
 | `dayOffScheduleNames` | Schedule names that mean "day off" | `["Fridom", "Fridom (7 hours)"]` |
-| `includePending` | Fold in unapproved change requests | `true` |
+| `includePending` | Fold in unapproved change requests and time off | `true` |
 | `liveTick` | Count balances up each second while the timer runs | `true` |
 | `barShowSecondsWhileWorking` | Show seconds (`H:MM:SS`) in the menu bar while working | `false` |
 | `dropdownSecondsScope` | Which dropdown rows tick in seconds: `none`/`today`/`all` | `today` |
@@ -331,6 +332,7 @@ endpoints the web app uses, parsing the returned HTML.
 | Week | same page → sum of daily balances |
 | Year | sum of monthly pages Jan→now (past months cached) |
 | Pending | `…/logged-time-requests/{id}` → proposed duration |
+| Pending time off | `GET /absences/user/{userId}/calendar?template=calendar&year=` → days marked *Pending*, each worth its expected hours |
 
 Clock actions: `POST /chrono` (check in), `PUT /chrono/{userId}` with `pause=` to
 break/resume and without it to check out.
