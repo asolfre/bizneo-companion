@@ -62,6 +62,12 @@ enum Probe {
     static func dumpRaw(config: Config, client: BizneoClient) async {
         let dir = URL(fileURLWithPath: "/tmp/bizneo-dump")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // Owner-only, since the pages hold the timesheet and absence history. A folder
+        // this user can't restrict (someone else's) gets nothing.
+        guard (try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)) != nil else {
+            FileHandle.standardError.write(Data("not dumping: can't make /tmp/bizneo-dump private\n".utf8))
+            return
+        }
         func write(_ name: String, _ s: String) {
             try? s.write(to: dir.appendingPathComponent(name), atomically: true, encoding: .utf8)
             FileHandle.standardError.write(Data("dumped /tmp/bizneo-dump/\(name) (\(s.count) bytes)\n".utf8))
