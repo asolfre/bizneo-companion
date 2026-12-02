@@ -173,6 +173,49 @@ public enum TimesheetParser {
         return (proposed, state)
     }
 
+    // MARK: - absences calendar (pending time off)
+
+    /// Parse the absences calendar (`/absences/user/{id}/calendar?template=calendar&year=Y`)
+    /// into one entry per day of every absence still awaiting approval.
+    ///
+    /// The page holds the year's 12 `calendar-month` blocks in order; a day cell carries
+    /// only its day of the month, so the month comes from the block's position. Cells
+    /// marked `out` spill over from a neighbouring month and repeat a day listed there.
+    /// Returns nil when the page doesn't have exactly 12 blocks, since dates would shift.
+    public static func parsePendingAbsences(_ html: String, year: Int) -> [PendingAbsence]? {
+        guard let blockRe = try? NSRegularExpression(pattern: #"class="calendar-month""#),
+              let cellRe = try? NSRegularExpression(pattern: #"<a\s[^>]*>"#) else { return nil }
+        let blocks = blockRe.matches(in: html, range: NSRange(html.startIndex..., in: html))
+        guard blocks.count == 12 else { return nil }
+
+        func attr(_ name: String, _ tag: String) -> String? {
+            firstMatch(#"\s\#(name)="([^"]*)""#, in: tag)
+        }
+        var out: [PendingAbsence] = []
+        for (i, b) in blocks.enumerated() {
+            let end = i + 1 < blocks.count ? blocks[i + 1].range.location : (html as NSString).length
+            let range = NSRange(location: b.range.location, length: end - b.range.location)
+            for m in cellRe.matches(in: html, range: range) {
+                guard let r = Range(m.range, in: html) else { continue }
+                let tag = String(html[r])
+                let classes = Set((attr("class", tag) ?? "").split(separator: " ").map(String.init))
+                guard classes.contains("day"), classes.contains("unapproved"), !classes.contains("out"),
+                      let title = attr("title", tag)?
+                          .replacingOccurrences(of: "&#39;", with: "'")
+                          .replacingOccurrences(of: "&amp;", with: "&"),
+                      title.hasSuffix("(Pending)"),
+                      let id = attr("href", tag).flatMap({ firstMatch(#"/absences/absences/(\d+)"#, in: $0) }),
+                      let day = attr("data-month-day", tag).flatMap({ Int($0) }) else { continue }
+                let type = String(title.dropLast("(Pending)".count))
+                    .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+                    .trimmingCharacters(in: .whitespaces)
+                out.append(PendingAbsence(id: id, dateString: String(format: "%04d-%02d-%02d", year, i + 1, day),
+                                          type: type, halfDay: title.contains(" - (")))
+            }
+        }
+        return out
+    }
+
     // MARK: - chronometer state (clock in/out)
 
     /// Parse a `#chronometer-wrapper` fragment (from hub_chrono or a clock action
