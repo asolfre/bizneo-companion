@@ -70,7 +70,7 @@ public enum Calculator {
             let logged = d.loggedMin ?? 0
             return PendingRequest(id: a.id, dateString: a.dateString,
                                   proposedMin: logged + (a.halfDay ? expected / 2 : expected),
-                                  currentLoggedMin: logged, state: "pending", absenceType: a.type)
+                                  currentLoggedMin: logged, absenceType: a.type)
         }
     }
 

@@ -200,15 +200,10 @@ public enum TimesheetParser {
                 let tag = String(html[r])
                 let classes = Set((attr("class", tag) ?? "").split(separator: " ").map(String.init))
                 guard classes.contains("day"), classes.contains("unapproved"), !classes.contains("out"),
-                      let title = attr("title", tag)?
-                          .replacingOccurrences(of: "&#39;", with: "'")
-                          .replacingOccurrences(of: "&amp;", with: "&"),
-                      title.hasSuffix("(Pending)"),
+                      let title = attr("title", tag).map(stripTags), title.hasSuffix("(Pending)"),
                       let id = attr("href", tag).flatMap({ firstMatch(#"/absences/absences/(\d+)"#, in: $0) }),
                       let day = attr("data-month-day", tag).flatMap({ Int($0) }) else { continue }
-                let type = String(title.dropLast("(Pending)".count))
-                    .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-                    .trimmingCharacters(in: .whitespaces)
+                let type = String(title.dropLast("(Pending)".count)).trimmingCharacters(in: .whitespaces)
                 out.append(PendingAbsence(id: id, dateString: String(format: "%04d-%02d-%02d", year, i + 1, day),
                                           type: type, halfDay: title.contains(" - (")))
             }
