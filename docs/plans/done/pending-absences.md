@@ -44,8 +44,8 @@ it, and the menu reads e.g. `missing 1:00 (official -9:00, pending +8:00)`.
    reads the 12 blocks in order. It keeps cells with classes `day` and `unapproved`,
    not `out`, a title ending in `(Pending)` and an absence link. Attributes are read
    in any order. It returns nil unless there are exactly 12 blocks, since a missing
-   one would shift every date. The type is the title without `(Pending)`. A half day
-   is a title containing ` - (`.
+   one would shift every date. The title goes through `stripTags`; the type is the
+   title without `(Pending)`. A half day is a title containing ` - (`.
 2. `Calculator.absenceRequests` (`Calculator.swift:64`) gives each pending day up to
    today its expected hours back, half of them on a half day. A day gets nothing if
    its row shows no balance (weekend, holiday, approved absence) or it is a day off
@@ -54,7 +54,8 @@ it, and the menu reads e.g. `missing 1:00 (official -9:00, pending +8:00)`.
 3. `BizneoClient.refresh` fetches the page alongside the hub and the month, only when
    `includePending` is on. A failed fetch or a page without 12 months only drops the
    absences and records `absencesProblem`, which `--probe` prints. The year total
-   gets past months' pending absences through `computeMonthTotal`.
+   gets past months' pending absences through `computeMonthTotal`. `--dump` keeps its
+   folder owner-only, since it now also holds the absence history.
 4. `Calculator.mergePending` dedups on id + date, because every day of a multi-day
    absence shares its id.
 5. Menu: `Mon 2 Mar: <type>  (+8:00)` in **Pending changes**; a click opens
@@ -84,10 +85,26 @@ order, a holiday and a plain day.
 - `testParsePendingAbsences`: only the pending days, in the right month; type and
   half day; any attribute order; an 11-month page gives nil.
 - `testAbsenceRequests`: 8:00, 4:00 and a Friday's 6:00; the weekend and a later day
-  get nothing; both days of one absence stay listed; a day off gets nothing; in the
-  snapshot, week and month official stay as the rows have them while the absences
-  land in pending, and today's absence clears today.
+  get nothing; both days of one absence stay listed; a day off and a row without a
+  balance get nothing; in the snapshot, week and month official stay as the rows have
+  them while the absences land in pending, and today's absence clears today.
 - `--selftest` mirrors both.
+
+## Verification
+
+- `swift test`: 13 tests, 0 failures; `--selftest` passes. Nine negative controls
+  (skip the `out` check, accept any title, drop the 12-month guard, ignore half days,
+  count later days, full credit on half days, credit rows without a balance, credit
+  day-off days, dedup by id only) each fail the new tests.
+- Offline, against a captured calendar (full page and htmx fragment) and the month's
+  timesheet: only the pending day already past got its 8:00; the later pending days,
+  a half day among them, got nothing yet.
+- Live, a test build's `--probe`: week and month read
+  `[official … + pending +8:00]`, the year the same, today no pending, and the day
+  listed as `absence <type> (+8:00)`. The app's plain request, without the htmx
+  headers the browser sends, returned the full calendar page, which parses the same.
+- Not covered by tests: the fetch and wiring in `BizneoClient` (it needs live
+  Bizneo) and the menu line, checked only through `--probe`.
 
 ## Known limits
 
