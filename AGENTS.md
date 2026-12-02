@@ -52,11 +52,18 @@ HTML endpoints**, authenticated by reusing the Chrome session cookie.
 - **Testing a build on recent macOS (seen on 27):** reading Chrome's data needs a
   Files & Folders permission, and macOS ties it to one build (the app is ad-hoc
   signed). A test build won't inherit the installed app's grant, and toggling it on
-  in System Settings doesn't stick. Quit every copy, run
+  in System Settings didn't stick for one. Quit every copy, run
   `tccutil reset All com.asolfre.bizneocompanion`, open the build to test and click
-  **Allow**; after testing, do the same for `/Applications/BizneoCompanion.app`.
-  Quit the `/Applications` copy while testing anyway: both copies would refresh,
-  remind and sync Slack.
+  **Allow**; after testing, do the same for `/Applications/BizneoCompanion.app`. If
+  the restored copy shows no prompt, allow it in System Settings → Privacy &
+  Security: that held for the installed app (2026-12-02). Quit the `/Applications`
+  copy while testing anyway: both copies would refresh, remind and sync Slack.
+- **`--probe` on macOS 27:** `swift run … --probe` from a shell failed with "macOS
+  is blocking access to Chrome's data". Launching the bundle through `open` uses
+  the app's own grant and still captures the report:
+  `open -n -W --stdout /tmp/probe.out --stderr /tmp/probe.err BizneoCompanion.app --args --probe --dump`.
+  `--probe` exits before macOS can show its Allow prompt, so after a `tccutil reset`
+  open the build normally once (click **Allow**, quit) before probing.
 - macOS-only: links AppKit, Security, SQLite3, CommonCrypto. Won't build on Linux.
 
 ## Git & GitHub for this repo
