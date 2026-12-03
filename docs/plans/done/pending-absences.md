@@ -29,10 +29,10 @@ From a HAR of **Time off → My calendar** and a `--probe --dump` of the month:
   `<type>  - (First half) (Pending)`.
 - Cells marked `out` spill over from the neighbouring month. A pending day at the
   start of a month also appears, as `out`, in the previous month's grid.
-- My timesheet stamps each day's balance at 02:00 the day before (`data-updated-at`).
-  Tomorrow's row already shows `-8:00`. Approved absences still to come render as
+- Each day's row in My timesheet carries a `data-updated-at` stamp from 02:00 the day
+  before, and tomorrow's row already shows `-8:00`. Approved absences render as
   `is-absence`, "No time logs expected", with no balance. Filing the absence did not
-  change the day's row.
+  change the day's row; approving it did, while its stamp stayed the same.
 
 ## Design
 
@@ -67,13 +67,15 @@ it, and the menu reads e.g. `missing 1:00 (official -9:00, pending +8:00)`.
 - [x] D1 Credit: the day's full expected hours (half on a half day), not capped at
   the day's shortfall. With a 5h day on a pending half day, the uncapped credit gives
   the `+1:00` Bizneo would most likely show once approved; the cap would give `0:00`.
-- [x] D2 After approval: check how the day looks once approved, then decide (see
-  Open).
+- [x] D2 After approval: nothing to change. Approving the absence turned the past
+  day's row into an `is-absence` row with no balance, so Bizneo's own figure gained
+  the hours just as the pending credit went away.
 - [x] D3 Fixture: hand-written in the captured markup, with made-up ids, types and
   dates. The real page holds the tenant host, the user's profile and their dated
   absence history.
 - [x] Pending days after today: neither listed nor counted.
-- [x] Fetched on every refresh, no cache; no version bump in this PR.
+- [x] Fetched on every refresh, no cache. The version bump to 0.6.0 ships in the
+  same PR.
 
 ## Tests
 
@@ -105,12 +107,12 @@ order, a holiday and a plain day.
   headers the browser sends, returned the full calendar page, which parses the same.
 - Not covered by tests: the fetch and wiring in `BizneoClient` (it needs live
   Bizneo) and the menu line, checked only through `--probe`.
+- After a real approval, the released 0.6.0's `--probe`: the day showed as approved
+  in the calendar and as `is-absence` without a balance in the timesheet, nothing
+  was left pending, and week and month matched Bizneo's "Until today" figure.
 
 ## Known limits
 
-- **Approval of a past day.** Nothing observed shows that approving an absence
-  recomputes a day whose balance Bizneo already stamped. If it doesn't, the credit
-  stops (the day is no longer `unapproved`) while the row still shows the deficit.
 - **Hour-based absences** were never seen (none in the user's history). They would
   get a full or half day's credit, depending on their title.
 - **The page's labels are English** (`(Pending)`), like the "Until today" and "Total
