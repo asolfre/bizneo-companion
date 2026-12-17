@@ -557,6 +557,16 @@ enum SelfTest {
         check((try? BizneoClient.connectionCheck(hub: "", logs: logs)) == nil, "unreadable clock fails")
         check((try? BizneoClient.connectionCheck(hub: hub, logs: "")) == nil, "unreadable month fails")
 
+        // The menu's quick check-in and `--clock in` share this choice.
+        print("quick check-in project:")
+        func quick(_ last: String?, _ fallback: String?) -> String? {
+            ChronoAction.quickProjectId(lastProjectId: last, config: Config(defaultProjectId: fallback))
+        }
+        check(quick("p-2", "p-1") == "p-2", "last-picked project first", quick("p-2", "p-1"))
+        check(quick(nil, "p-1") == "p-1", "then the Settings default", quick(nil, "p-1"))
+        check(quick("", "p-1") == nil, "last pick \"No project\" hides the default", quick("", "p-1"))
+        check(quick(nil, "") == nil && quick(nil, nil) == nil, "empty or no default → no project", quick(nil, ""))
+
         print(failures == 0 ? "\nALL PASSED ✅" : "\n\(failures) FAILED ❌")
         return failures == 0 ? 0 : 1
     }

@@ -466,8 +466,8 @@ final class StatusItemController: NSObject {
     /// Last project id used for check-in (persisted in UserDefaults). The demo
     /// neither reads nor writes it: a fixture project must never reach a real check-in.
     private var lastProjectId: String? {
-        get { Demo.isActive ? nil : UserDefaults.standard.string(forKey: "lastProjectId") }
-        set { if !Demo.isActive { UserDefaults.standard.set(newValue, forKey: "lastProjectId") } }
+        get { Demo.isActive ? nil : UserDefaults.standard.string(forKey: ChronoAction.lastProjectIdKey) }
+        set { if !Demo.isActive { UserDefaults.standard.set(newValue, forKey: ChronoAction.lastProjectIdKey) } }
     }
 
     private var modeLabel: String { config.defaultTelework ? "telework" : "office" }
@@ -522,7 +522,7 @@ final class StatusItemController: NSObject {
         case .notCheckedIn, .checkedOutEarly, .doneForToday, .offDuty:
             menu.addItem(info(stoppedSummary(state, today: today), icon: icon(look(for: state))))
             // Quick check-in with the last-used (or configured default) project.
-            let quickId = lastProjectId ?? config.defaultProjectId
+            let quickId = ChronoAction.quickProjectId(lastProjectId: lastProjectId, config: config)
             let quick = actionItem("Check in · \(projectName(quickId, in: chrono.projects)) (\(modeLabel))",
                                    #selector(checkInQuick), enabled: !busy, icon: workingIcon)
             menu.addItem(quick)
@@ -608,8 +608,8 @@ final class StatusItemController: NSObject {
     }
 
     @objc private func checkInQuick() {
-        let pid = lastProjectId ?? config.defaultProjectId ?? ""
-        doClock(.checkIn(projectIds: pid.isEmpty ? [] : [pid], telework: config.defaultTelework))
+        let pid = ChronoAction.quickProjectId(lastProjectId: lastProjectId, config: config)
+        doClock(.checkIn(projectIds: pid.map { [$0] } ?? [], telework: config.defaultTelework))
     }
 
     // MARK: - Alerts
