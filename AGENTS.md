@@ -23,6 +23,11 @@ HTML endpoints**, authenticated by reusing the Chrome session cookie.
   briefly switches the system appearance; see `docs/README.md`). Drive the demo
   through Accessibility (click, `AXSelected`, `AXCancel` on its own process), never
   System Events keystrokes: those go to whichever app is in front.
+- **`--clock` sends real clock actions** to the user's timesheet. Agents run only
+  `--clock junk` and `--demo … --clock …`: both exit 2 before any Keychain or
+  network access. Every other `--clock` run is the user's, from a built `.app` in
+  Terminal: a `swift run` binary has no bundle id (`--version` shows `+dev`), so it
+  doesn't read the app's last-picked project and `in` could pick another one.
 - **Don't build with the Command Line Tools alone.** Since CLT 27.0 the macOS 27
   SDK's SwiftUI needs the `SwiftUIMacros` compiler plugin, which only Xcode ships:
   every `@State` fails with "plugin for module 'SwiftUIMacros' not found", and
@@ -63,7 +68,9 @@ HTML endpoints**, authenticated by reusing the Chrome session cookie.
   the app's own grant and still captures the report:
   `open -n -W --stdout /tmp/probe.out --stderr /tmp/probe.err BizneoCompanion.app --args --probe --dump`.
   `--probe` exits before macOS can show its Allow prompt, so after a `tccutil reset`
-  open the build normally once (click **Allow**, quit) before probing.
+  open the build normally once (click **Allow**, quit) before probing. A direct run
+  from Terminal.app works once **Files & Folders → Terminal → Google Chrome** is
+  allowed (macOS asked on the first read, 2026-12-16); `open` loses the exit code.
 - macOS-only: links AppKit, Security, SQLite3, CommonCrypto. Won't build on Linux.
 
 ## Git & GitHub for this repo
@@ -130,7 +137,8 @@ folders, even after `lsregister`.
   (today/week/month/year math), `Models`, `Config`, `BizneoClient`, `ChromeCookies`
   (cookie decrypt), `TimeFmt`.
 - `Sources/BizneoCompanion/` — executable: `main`, `StatusItemController` (menu-bar
-  UI), `Probe` (`--probe`/`--dump`), `SelfTest` (`--selftest`), `Demo` (`--demo`).
+  UI), `Probe` (`--probe`/`--dump`), `SelfTest` (`--selftest`), `Demo` (`--demo`),
+  `ClockCLI` (`--clock`).
 - `docs/plans/` — feature design docs, tracked. `pending/` = designed but not
   implemented, `done/` = shipped (kept as an archive, **never deleted**). When a plan
   ships, `git mv docs/plans/pending/<x>.md docs/plans/done/` in the same PR that

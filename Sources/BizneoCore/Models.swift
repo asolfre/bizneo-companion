@@ -241,6 +241,15 @@ public enum ChronoAction: Equatable {
         }
     }
 
+    /// The status Bizneo's clock is in once this action has gone through.
+    public var resultingStatus: ChronoStatus {
+        switch self {
+        case .checkIn, .resume: return .working
+        case .takeBreak: return .paused
+        case .checkOut: return .stopped
+        }
+    }
+
     /// UserDefaults key of the project last picked from the menu's Check in submenu.
     public static let lastProjectIdKey = "lastProjectId"
 

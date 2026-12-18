@@ -567,6 +567,65 @@ enum SelfTest {
         check(quick("", "p-1") == nil, "last pick \"No project\" hides the default", quick("", "p-1"))
         check(quick(nil, "") == nil && quick(nil, nil) == nil, "empty or no default → no project", quick(nil, ""))
 
+        print("clock CLI:")
+        let cli = Config(tenant: "acme", userId: "1", defaultTelework: false, defaultProjectId: "p-1")
+        let act = { ClockCLI.action(for: $0, lastProjectId: "p-2", config: cli) }
+        check(act("in") == .checkIn(projectIds: ["p-2"], telework: false), "in → check in with the menu's project, office",
+              act("in") as Any)
+        check(ClockCLI.action(for: "in", lastProjectId: "", config: cli) == .checkIn(projectIds: [], telework: false),
+              "in after \"No project\" → no project")
+        check(act("break") == .takeBreak && act("resume") == .resume && act("out") == .checkOut,
+              "break, resume, out → their actions")
+        check(act("junk") == nil && act("") == nil && act("IN") == nil, "unknown word → nil")
+        let allActions: [ChronoAction] = [.checkIn(projectIds: [], telework: true), .takeBreak, .resume, .checkOut]
+        check(allActions.map(\.resultingStatus) == [.working, .paused, .working, .stopped],
+              "in → working, break → paused, resume → working, out → stopped", allActions.map(\.resultingStatus))
+
+        let refuse = { ClockCLI.refusal(word: $0, demo: $1, config: $2) }
+        var clockOff = cli; clockOff.enableClockActions = false
+        var noTenant = cli; noTenant.tenant = ""
+        var noUser = cli; noUser.userId = ""
+        check(refuse("break", false, cli) == nil, "known word, filled-in config → runs", refuse("break", false, cli))
+        check(refuse(nil, false, cli) == ClockCLI.usage && refuse("junk", false, cli) == ClockCLI.usage,
+              "no word or an unknown one → usage")
+        check(refuse("break", true, cli) == "--clock doesn't run with --demo: the demo never sends clock actions.",
+              "--demo → refused", refuse("break", true, cli))
+        check(refuse("break", false, clockOff) == "Clock actions are off: Settings → Clock → Show clock in/out actions.",
+              "clock actions off in Settings → refused", refuse("break", false, clockOff))
+        check(refuse("break", false, noTenant) == "Set Tenant and User ID in Settings → Account."
+              && refuse("break", false, noUser) == "Set Tenant and User ID in Settings → Account.",
+              "empty Tenant or User ID → refused", refuse("break", false, noUser))
+
+        let inP1 = ChronoAction.checkIn(projectIds: ["p-1"], telework: false)
+        let failure = { ClockCLI.failure($0, action: $1, config: cli) }
+        let refusedIn = failure(BizneoError.clockStateChanged(action: "Check in", status: .working), inP1)
+        check(refusedIn.code == 3 && refusedIn.message == "Nothing sent: you're working; use --clock break or --clock out."
+              + " (--clock in would use project p-1, office.)", "in while working → 3, names the project", refusedIn)
+        let refusedResume = failure(BizneoError.clockStateChanged(action: "Resume", status: .stopped), .resume)
+        check(refusedResume.code == 3 && refusedResume.message == "Nothing sent: you're not checked in; use --clock in.",
+              "resume while checked out → 3, says to use in", refusedResume)
+        let refusedBreak = failure(BizneoError.clockStateChanged(action: "Take break", status: .paused), .takeBreak)
+        check(refusedBreak.message == "Nothing sent: you're on a break; use --clock resume or --clock out.",
+              "break while on a break → says resume or out", refusedBreak)
+        check(failure(BizneoError.clockStateChanged(action: "Take break", status: .unknown), .takeBreak).code == 1,
+              "unreadable clock → 1, not 3")
+        let otherErrors: [BizneoError] = [.notAuthenticated, .chromeAccessBlocked, .network("x"),
+                                          .cookieUnavailable("x"), .http(500, "/"), .parse("x")]
+        check(otherErrors.allSatisfy { failure($0, .takeBreak).code == 1 }, "every other error → 1",
+              otherErrors.map { failure($0, .takeBreak).code })
+        check(failure(BizneoError.notAuthenticated, .takeBreak).message
+              == "Not logged in to Bizneo: log in at https://acme.bizneohr.com/ in Chrome (profile ‘Default’), then run this again.",
+              "not logged in → names the host and Chrome profile", failure(BizneoError.notAuthenticated, .takeBreak).message)
+        check(failure(BizneoError.chromeAccessBlocked, .takeBreak).message.contains("Files & Folders → your terminal app → Google Chrome"),
+              "Chrome blocked → names the terminal's permission")
+        check(failure(BizneoError.network("The request timed out."), .takeBreak).message
+              == "Network error: The request timed out.\nRunning the same command again is safe: it checks the clock before sending.",
+              "network error → says a retry is safe", failure(BizneoError.network("The request timed out."), .takeBreak).message)
+        check(ClockCLI.done(inP1) == "Checked in: project p-1, office."
+              && ClockCLI.done(.checkIn(projectIds: [], telework: true)) == "Checked in: no project, telework."
+              && ClockCLI.done(.takeBreak) == "On a break." && ClockCLI.done(.checkOut) == "Checked out.",
+              "success lines", ClockCLI.done(inP1))
+
         print(failures == 0 ? "\nALL PASSED ✅" : "\n\(failures) FAILED ❌")
         return failures == 0 ? 0 : 1
     }
