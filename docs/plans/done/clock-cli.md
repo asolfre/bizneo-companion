@@ -112,6 +112,13 @@ Chrome-access and retry messages; the success lines.
   real config.
 - Review of the built branch: merges without conflict with the redirect-loop fix
   (which turns a redirect loop into "Not logged in").
+- Live, 2026-12-18, the test build run from Terminal.app (Files & Folders →
+  Terminal → Google Chrome allowed, Keychain **Allow** each run): while working,
+  `--clock in` and `--clock resume` exit 3 with nothing sent. With no last pick, `in`
+  named the Settings default; with "No project" written as the last pick, it named
+  no project, so the binary in the bundle reads the app's preferences. `break` →
+  "On a break." (0), `break` again → 3, `resume` → "Working again." (0); the menu's
+  **Refresh now** showed the break.
 
 ## Known limits
 
