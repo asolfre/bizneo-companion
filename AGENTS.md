@@ -49,6 +49,13 @@ HTML endpoints**, authenticated by reusing the Chrome session cookie.
   rewrites files it's syncing (an empty `docs/demo 2.gif` after a re-shoot). Check
   `git status` after regenerating images; delete them, never commit them. A
   `git clone` of this checkout once hung for 30+ minutes; a retry worked.
+- Drive has also left stale `*.lock` files under `.git` (seen 2026-12-16, weeks old).
+  A leftover `refs/heads/main.lock` made `main` fall back to an old packed ref, so
+  `git status` listed every later change as staged and the branch as behind; others
+  broke `git pull`'s clean-up (`reflog-expire`) and would block commits. Before
+  deleting one, make sure no git process is running and compare it with its ref
+  (`cat` both): if they differ, `git update-ref` the ref to the lock's commit. Check
+  `git diff --summary` for lost executable bits too (`build_app.sh` lost its own).
 - **Testing a build on recent macOS (seen on 27):** reading Chrome's data needs a
   Files & Folders permission, and macOS ties it to one build (the app is ad-hoc
   signed). A test build won't inherit the installed app's grant, and toggling it on
