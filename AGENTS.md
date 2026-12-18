@@ -24,10 +24,11 @@ HTML endpoints**, authenticated by reusing the Chrome session cookie.
   through Accessibility (click, `AXSelected`, `AXCancel` on its own process), never
   System Events keystrokes: those go to whichever app is in front.
 - **`--clock` sends real clock actions** to the user's timesheet. Agents run only
-  `--clock junk` and `--demo … --clock …`: both exit 2 before any Keychain or
-  network access. Every other `--clock` run is the user's, from a built `.app` in
-  Terminal: a `swift run` binary has no bundle id (`--version` shows `+dev`), so it
-  doesn't read the app's last-picked project and `in` could pick another one.
+  `--clock junk` and `--demo … --clock …`: both exit 2 before reading the config,
+  the Keychain or the network. Every other `--clock` run is the user's, from a built
+  `.app` in Terminal. Outside a bundle (`swift run`, a symlink or a copy; `--version`
+  shows `+dev`) UserDefaults is another domain without the menu's last project, so
+  `--clock in` refuses to run there.
 - **Don't build with the Command Line Tools alone.** Since CLT 27.0 the macOS 27
   SDK's SwiftUI needs the `SwiftUIMacros` compiler plugin, which only Xcode ships:
   every `@State` fails with "plugin for module 'SwiftUIMacros' not found", and

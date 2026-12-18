@@ -1,12 +1,12 @@
 # Plan: Clock in and out from the command line
 
-*Planned and challenged in conversation (two review rounds), saved to `pending/` at
-the start of the build and moved here in the same branch.*
+*Planned and challenged in conversation (two review rounds on the plan, one on the
+built branch); no pending stage.*
 
 ## Problem
 
-Every clock action needed the menu: no alias, script or keyboard launcher could
-check in, take a break, resume or check out.
+Every clock action needed the menu: no alias or Terminal script could check in, take
+a break, resume or check out.
 
 ## Findings
 
@@ -17,7 +17,9 @@ check in, take a break, resume or check out.
 - The menu's quick check-in and the reminder's **Check in** button pick the project
   the user last chose from the submenu, then the Settings default, and treat an empty
   id as no project. That choice lived in two separate expressions of
-  `StatusItemController`.
+  `StatusItemController`. The last pick is in the app's UserDefaults, which a binary
+  run outside the bundle (`swift run`, a symlink, a copy) doesn't see: `--version`
+  shows `+dev` there.
 - On macOS 27 a process started from a shell reads Chrome's data as its terminal. A
   read from a shell without that permission fails with "Operation not permitted".
   In Terminal.app the first read made macOS ask; once **Files & Folders → Terminal →
@@ -35,37 +37,48 @@ success line to stdout.
 
 | Case | Exit |
 |---|---|
-| Word missing or unknown: usage | 2 |
-| Run together with `--demo` (the demo uses its own config and never sends) | 2 |
+| Word missing or unknown: usage. Checked before `Config.load()`, which replaces an unreadable `config.json` with defaults | 2 |
+| Run together with `--demo` (the demo never sends) | 2 |
+| `in` from outside the app bundle: use the full path or an alias | 2 |
 | Settings → Clock → **Show clock in/out actions** is off | 2 |
 | Tenant or User ID empty, before any Keychain prompt | 2 |
 | The clock's state doesn't allow the action: "Nothing sent: you're working; use --clock break or --clock out." A refused `in` adds the project it would use | 3 |
-| Clock state unreadable, not logged in (names host and Chrome profile), Chrome blocked (names the Files & Folders permission), any other error (says a retry is safe) | 1 |
-| Sent, and the reply or one fresh read shows the expected state: "Checked in: project 123, telework." / "On a break." / "Working again." / "Checked out." | 0 |
-| Sent, but the state still differs, or the fresh read fails | 1 |
+| Not logged in (names host and Chrome profile, or the manual cookie), Chrome blocked (names the Files & Folders permission), HTTP 404 (check the User ID), clock unreadable (check with `--probe`), any other error (says a retry is safe) | 1 |
+| Sent, and a fresh read of the clock shows the expected state: "Checked in: project 123, telework." / "On a break." / "Working again." / "Checked out." | 0 |
+| Sent, but the fresh read shows another state, or fails | 1 |
 
 1. `ChronoAction.quickProjectId(lastProjectId:config:)` and
    `ChronoAction.lastProjectIdKey` in BizneoCore (`Models.swift:254`). The menu's
    label and quick check-in use them, and so does `--clock in`, so the two can't
    drift apart.
 2. `ChronoAction.resultingStatus` (`Models.swift:245`), shared with `Demo.perform`.
-3. `ClockCLI` (`ClockCLI.swift`): pure `action(for:)`, `refusal(word:demo:config:)`,
-   `failure(_:action:config:)` and `done(_:)`, plus `run`, which sends from a `Task`,
-   calls `exit` there and parks the main thread in `dispatchMain()`.
-4. `main.swift`: the `--clock` branch runs after `--version`, before `--probe`.
+3. `ClockCLI` (`ClockCLI.swift`): pure `action(for:)`, `refusal(word:demo:bundled:)`
+   (arguments only), `refusal(config:)`, `failure(_:action:config:)` and `done(_:)`,
+   plus `run`, which sends from a `Task`, calls `exit` there and parks the main
+   thread in `dispatchMain()`.
+4. After sending, `send` reads the clock the way every refresh does
+   (`fetchChronoState`) instead of trusting Bizneo's reply to the action, so an
+   action Bizneo didn't take can't report success.
+5. `main.swift`: the `--clock` branch runs after `--version`, before `--probe`.
 
 The running menu-bar app isn't told: it catches up at its next refresh, or with
 **Refresh now**.
 
 ## Decisions
 
-- [x] Scope: four words, no `--project` or `--office` flags, no Shortcuts.
+- [x] Scope: four words, no `--project` or `--office` flags, no Shortcuts,
+  launchers or cron.
 - [x] `in` uses the menu's project: last picked, then the default.
+- [x] Outside the app bundle `in` refuses (exit 2) rather than silently using the
+  Settings default. Reading the app's preferences by bundle id was the other option;
+  it would repeat the id that `build_app.sh` writes, with nothing keeping the two in
+  step.
 - [x] Nothing sent gets its own exit code, 3, for every refused combination; the
   message names the state and the word that works.
 - [x] **Show clock in/out actions** off: the CLI refuses too (exit 2). The setting
   makes the app read-only, and the CLI follows it.
 - [x] Run directly, with the terminal's own Chrome permission, not through `open`.
+- [x] Confirm with a fresh read, not the reply: one more request per action.
 - [x] No message to the running app.
 - [x] No confirmation on `out`: typing the command is the confirmation.
 - [x] The self-test covers the Settings refusal with a made-up config, so no live
@@ -75,25 +88,30 @@ The running menu-bar app isn't told: it catches up at its next refresh, or with
 
 `--selftest`, sections *quick check-in project* and *clock CLI*: the project choice
 (last pick, default, `""` either side, none); each word's action and unknown words;
-each action's resulting status; each refusal (usage, `--demo`, setting off, empty
-Tenant or User ID); exit 3 with its message for `in` while working (with the
-project), `resume` while checked out and `break` on a break; exit 1 for an
-unreadable clock and every other error; the login, Chrome-access and retry messages;
-the success lines.
+each action's resulting status; each refusal (usage, `--demo`, `in` outside the app,
+setting off, empty Tenant or User ID); exit 3 with its message for `in` while working
+(with the project), `resume` while checked out and `break` on a break; exit 1 for an
+unreadable clock and every other error; the login (Chrome and manual cookie), 404,
+Chrome-access and retry messages; the success lines.
 
 ## Verification
 
-- `swift build` and `swift test` (13 tests) pass; `--selftest` passes. Twelve
+- `swift build` and `swift test` (13 tests) pass; `--selftest` passes. Sixteen
   negative controls each fail the check they target: default before the last pick,
-  empty id kept, `in` ignoring the last pick, break → working, the `--demo`, setting
-  and empty User ID refusals skipped, an unreadable clock as exit 3, the wrong word
-  after a refusal, no project in a refused `in`, no retry hint, no project in the
-  success line.
-- Changed-line coverage 87 % (80 % without the self-test). Not covered offline:
+  empty id kept, `in` ignoring the last pick, break → working, the `--demo`,
+  setting, empty User ID and outside-the-app refusals skipped, `out` refused outside
+  the app, an unreadable clock as exit 3, the wrong word after a refusal, no project
+  in a refused `in`, no retry hint, no 404 hint, the Chrome login hint despite a
+  manual cookie, no project in the success line.
+- Changed-line coverage 89 % (83 % without the self-test). Not covered offline:
   `send` (needs live Bizneo) and the menu's five rewired lines.
 - Offline: `--clock`, `--clock junk` and `--clock --demo working` print the usage,
   `--demo working --clock break` and `--clock break --demo` refuse; all exit 2 at
-  once, with no Keychain prompt.
+  once, with no Keychain prompt. Through a symlink `--version` shows `+dev` (no
+  bundle); `--clock in` there was not run, since past the check it would read the
+  real config.
+- Review of the built branch: merges without conflict with the redirect-loop fix
+  (which turns a redirect loop into "Not logged in").
 
 ## Known limits
 
@@ -103,7 +121,8 @@ the success lines.
   app has **Always Allow**.
 - **A timeout after sending** reads as a failure (exit 1) even if Bizneo took the
   action. Running the same command again is safe: the state check refuses a repeat.
-- **A `swift run` binary** has no bundle id (`--version` shows `+dev`), so it doesn't
-  read the app's last-picked project. Test `--clock` from a built `.app`.
 - **Two clock actions at the same moment** (CLI and menu, or two terminals) could
   both pass the state check, as the menu and the phone already can.
+- **Any program running as the user** can start the app with
+  `open -a BizneoCompanion --args --clock …`, which uses the app's own Chrome and
+  Keychain access, so nothing asks. `--probe` already reads the timesheet that way.

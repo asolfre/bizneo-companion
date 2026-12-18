@@ -175,13 +175,14 @@ and the **Check in** submenu lists them all:
 alias bz='/Applications/BizneoCompanion.app/Contents/MacOS/BizneoCompanion --clock'   # then: bz out
 ```
 
-- It sends what the menu sends and checks Bizneo's clock first, so it never checks
-  you in twice. `in` uses the menu's quick check-in project; `out` asks no
-  confirmation.
+- It sends what the menu sends and checks Bizneo's clock first, so a second `in`
+  sends nothing. `in` uses the menu's quick check-in project; `out` asks no
+  confirmation. Use the full path or an alias: from a symlink or a copy, `in`
+  refuses to run, because it can't see the menu's last project.
 - Nothing runs while Settings → Clock → **Show clock in/out actions** is off.
-- Exit codes: `0` done; `1` failed (the message says why, and running it again is
-  safe); `2` not run (unknown word, or Settings); `3` nothing sent, because the clock
-  isn't where the action fits (the message says which word does).
+- Exit codes: `0` done, confirmed by reading the clock again; `1` failed (the
+  message says why); `2` not run (unknown word, or Settings); `3` nothing sent,
+  because the clock isn't where the action fits (the message says which word does).
 - The first run may stop at "macOS is blocking access to Chrome's data". Allow
   **Google Chrome** under your terminal app in System Settings → Privacy & Security →
   **Files & Folders**, then run it again. Each run reads the cookie afresh, so the

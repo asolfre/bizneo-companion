@@ -581,20 +581,25 @@ enum SelfTest {
         check(allActions.map(\.resultingStatus) == [.working, .paused, .working, .stopped],
               "in → working, break → paused, resume → working, out → stopped", allActions.map(\.resultingStatus))
 
-        let refuse = { ClockCLI.refusal(word: $0, demo: $1, config: $2) }
+        let refuse = { ClockCLI.refusal(word: $0, demo: $1, bundled: $2) }
         var clockOff = cli; clockOff.enableClockActions = false
         var noTenant = cli; noTenant.tenant = ""
         var noUser = cli; noUser.userId = ""
-        check(refuse("break", false, cli) == nil, "known word, filled-in config → runs", refuse("break", false, cli))
-        check(refuse(nil, false, cli) == ClockCLI.usage && refuse("junk", false, cli) == ClockCLI.usage,
+        check(refuse("break", false, true) == nil && ClockCLI.refusal(config: cli) == nil,
+              "known word, in the app, filled-in config → runs", refuse("break", false, true))
+        check(refuse(nil, false, true) == ClockCLI.usage && refuse("junk", false, true) == ClockCLI.usage,
               "no word or an unknown one → usage")
-        check(refuse("break", true, cli) == "--clock doesn't run with --demo: the demo never sends clock actions.",
-              "--demo → refused", refuse("break", true, cli))
-        check(refuse("break", false, clockOff) == "Clock actions are off: Settings → Clock → Show clock in/out actions.",
-              "clock actions off in Settings → refused", refuse("break", false, clockOff))
-        check(refuse("break", false, noTenant) == "Set Tenant and User ID in Settings → Account."
-              && refuse("break", false, noUser) == "Set Tenant and User ID in Settings → Account.",
-              "empty Tenant or User ID → refused", refuse("break", false, noUser))
+        check(refuse("break", true, true) == "--clock doesn't run with --demo: the demo never sends clock actions.",
+              "--demo → refused", refuse("break", true, true))
+        check(refuse("in", false, false)?.hasPrefix("--clock in needs the app's own binary") == true,
+              "in from a symlink or swift run → refused", refuse("in", false, false))
+        check(refuse("out", false, false) == nil && refuse("in", false, true) == nil,
+              "out outside the app, in inside it → run")
+        check(ClockCLI.refusal(config: clockOff) == "Clock actions are off: Settings → Clock → Show clock in/out actions.",
+              "clock actions off in Settings → refused", ClockCLI.refusal(config: clockOff))
+        check(ClockCLI.refusal(config: noTenant) == "Set Tenant and User ID in Settings → Account."
+              && ClockCLI.refusal(config: noUser) == "Set Tenant and User ID in Settings → Account.",
+              "empty Tenant or User ID → refused", ClockCLI.refusal(config: noUser))
 
         let inP1 = ChronoAction.checkIn(projectIds: ["p-1"], telework: false)
         let failure = { ClockCLI.failure($0, action: $1, config: cli) }
@@ -607,8 +612,16 @@ enum SelfTest {
         let refusedBreak = failure(BizneoError.clockStateChanged(action: "Take break", status: .paused), .takeBreak)
         check(refusedBreak.message == "Nothing sent: you're on a break; use --clock resume or --clock out.",
               "break while on a break → says resume or out", refusedBreak)
-        check(failure(BizneoError.clockStateChanged(action: "Take break", status: .unknown), .takeBreak).code == 1,
-              "unreadable clock → 1, not 3")
+        check(failure(BizneoError.clockStateChanged(action: "Take break", status: .unknown), .takeBreak)
+              == (1, "Couldn't read Bizneo's clock: its page may have changed. Check with --probe."),
+              "unreadable clock → 1, not 3, points at --probe")
+        check(failure(BizneoError.http(404, "/chrono/1/hub_chrono"), .takeBreak)
+              == (1, "Bizneo returned HTTP 404: check the User ID in Settings → Account."),
+              "404 → check the User ID, no retry hint", failure(BizneoError.http(404, "/x"), .takeBreak))
+        var manual = cli; manual.manualCookie = "_hcmex_key=x"
+        check(ClockCLI.failure(BizneoError.notAuthenticated, action: .takeBreak, config: manual).message
+              .hasPrefix("Not logged in to Bizneo: the manual cookie in Settings → Advanced has expired."),
+              "not logged in with a manual cookie → about that cookie, not Chrome")
         let otherErrors: [BizneoError] = [.notAuthenticated, .chromeAccessBlocked, .network("x"),
                                           .cookieUnavailable("x"), .http(500, "/"), .parse("x")]
         check(otherErrors.allSatisfy { failure($0, .takeBreak).code == 1 }, "every other error → 1",
