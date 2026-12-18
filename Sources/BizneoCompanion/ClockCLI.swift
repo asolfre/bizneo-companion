@@ -10,6 +10,9 @@ import BizneoCore
 /// allow the action.
 enum ClockCLI {
     static let usage = "usage: BizneoCompanion --clock in|break|resume|out"
+    /// Posted after every run that got as far as Bizneo, so a running menu-bar app
+    /// refreshes now instead of at its next timer tick.
+    static let refreshRequest = Notification.Name("com.asolfre.bizneocompanion.refresh")
 
     static func run(_ word: String?) -> Never {
         // Before Config.load(), which replaces an unreadable config.json with defaults.
@@ -20,7 +23,12 @@ enum ClockCLI {
         let last = UserDefaults.standard.string(forKey: ChronoAction.lastProjectIdKey)
         guard let word, let action = action(for: word, lastProjectId: last, config: config) else { exit(2) }
         let client = BizneoClient(config: config)
-        Task { exit(await send(action, client: client, config: config)) }
+        Task {
+            let code = await send(action, client: client, config: config)
+            DistributedNotificationCenter.default().postNotificationName(
+                refreshRequest, object: nil, userInfo: nil, deliverImmediately: true)
+            exit(code)
+        }
         dispatchMain()
     }
 

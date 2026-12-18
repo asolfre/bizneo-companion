@@ -60,9 +60,12 @@ success line to stdout.
    (`fetchChronoState`) instead of trusting Bizneo's reply to the action, so an
    action Bizneo didn't take can't report success.
 5. `main.swift`: the `--clock` branch runs after `--version`, before `--probe`.
-
-The running menu-bar app isn't told: it catches up at its next refresh, or with
-**Refresh now**.
+6. After every run that got as far as `send`, the CLI posts the distributed
+   notification `com.asolfre.bizneocompanion.refresh` (`ClockCLI.refreshRequest`).
+   A running app (`StatusItemController.start`, not in `--demo`) listens with
+   `.deliverImmediately`, since macOS holds distributed notifications for inactive
+   apps, and refreshes: the bar, Slack and the reminders follow within seconds. Any
+   process can post it, so the app takes at most one per 5 seconds.
 
 ## Decisions
 
@@ -79,7 +82,9 @@ The running menu-bar app isn't told: it catches up at its next refresh, or with
   makes the app read-only, and the CLI follows it.
 - [x] Run directly, with the terminal's own Chrome permission, not through `open`.
 - [x] Confirm with a fresh read, not the reply: one more request per action.
-- [x] No message to the running app.
+- [x] Tell the running app to refresh. First decided against, as more work than
+  it turned out to be; changed after the live test, where the break showed in the
+  menu only after **Refresh now**.
 - [x] No confirmation on `out`: typing the command is the confirmation.
 - [x] The self-test covers the Settings refusal with a made-up config, so no live
   check has to switch the user's setting off.
@@ -119,11 +124,15 @@ Chrome-access and retry messages; the success lines.
   no project, so the binary in the bundle reads the app's preferences. `break` →
   "On a break." (0), `break` again → 3, `resume` → "Working again." (0); the menu's
   **Refresh now** showed the break.
+- Refresh ping: a stand-in with the CLI's code (post from a `Task`, `exit` right
+  after, main thread in `dispatchMain()`) reached a listener 3 times out of 3 and
+  kept its exit code. The app side is checked with a test build before the PR.
 
 ## Known limits
 
-- **The menu bar lags** until its next refresh (10 minutes by default, paused while
-  the Mac sleeps). A Slack status set before can stay up to twice that long.
+- **Only a running app is told.** If it isn't running, a Slack status it set can
+  stay up to twice the refresh interval. Two runs less than 5 seconds apart refresh
+  it once.
 - **Each run reads the cookie afresh**, so the Keychain asks every time unless the
   app has **Always Allow**.
 - **A timeout after sending** reads as a failure (exit 1) even if Bizneo took the
@@ -133,3 +142,4 @@ Chrome-access and retry messages; the success lines.
 - **Any program running as the user** can start the app with
   `open -a BizneoCompanion --args --clock …`, which uses the app's own Chrome and
   Keychain access, so nothing asks. `--probe` already reads the timesheet that way.
+  Any such program can also post the refresh ping; the app takes one per 5 seconds.

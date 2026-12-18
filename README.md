@@ -187,9 +187,9 @@ alias bz='/Applications/BizneoCompanion.app/Contents/MacOS/BizneoCompanion --clo
   **Google Chrome** under your terminal app in System Settings → Privacy & Security →
   **Files & Folders**, then run it again. Each run reads the cookie afresh, so the
   Keychain asks every time unless you choose **Always Allow**.
-- The menu bar and Slack catch up at the next refresh, or at once with **Refresh
-  now**. If the Mac sleeps first, a Slack status can stay up to twice the refresh
-  interval.
+- A running menu-bar app refreshes right after, so the bar, Slack and the reminders
+  follow within seconds. If the app isn't running, a Slack status it set can stay
+  up to twice the refresh interval.
 
 ## Privacy & security
 

@@ -52,7 +52,21 @@ final class StatusItemController: NSObject {
         scheduleTimer()
         refresh()
         startReminders()
+        // The app is usually inactive, and macOS holds distributed notifications for
+        // inactive apps unless told otherwise.
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(refreshRequested), name: ClockCLI.refreshRequest,
+            object: nil, suspensionBehavior: .deliverImmediately)
     }
+
+    /// `--clock` ran. Any process can post this, so at most one refresh per 5 seconds.
+    @objc private func refreshRequested() {
+        let now = Date()
+        if let last = lastRefreshRequest, now.timeIntervalSince(last) < 5 { return }
+        lastRefreshRequest = now
+        refresh()
+    }
+    private var lastRefreshRequest: Date?
 
     private func scheduleTimer() {
         timer?.invalidate()
