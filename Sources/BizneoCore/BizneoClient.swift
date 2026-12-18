@@ -78,7 +78,9 @@ public final class BizneoClient {
         do {
             (data, response) = try await session.data(for: req)
         } catch {
-            throw BizneoError.network(error.localizedDescription)
+            let mapped = Self.transportError(error)
+            if case .notAuthenticated = mapped { NSLog("Bizneo: redirect loop, shown as not logged in") }
+            throw mapped
         }
         guard let http = response as? HTTPURLResponse else {
             throw BizneoError.network("No HTTP response")
@@ -110,6 +112,15 @@ public final class BizneoClient {
         status == 401 || status == 403
             || ["/sessions/new", "/users/sign_in", "/welcome"].contains { finalPath.contains($0) }
             || html.contains("id=\"new_user\"") || html.contains("Sign in to your account")
+    }
+
+    /// A redirect loop is probably an expired session (seen 2026-12-16 while Chrome
+    /// asked to log in again): Bizneo keeps redirecting, and this client resends the
+    /// same Cookie on every hop and ignores Set-Cookie. Another cause would look the
+    /// same, so `perform` logs each mapping.
+    public static func transportError(_ error: Error) -> BizneoError {
+        (error as? URLError)?.code == .httpTooManyRedirects
+            ? .notAuthenticated : .network(error.localizedDescription)
     }
 
     // MARK: - Endpoints
