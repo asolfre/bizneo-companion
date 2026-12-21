@@ -222,7 +222,8 @@ final class StatusItemController: NSObject {
         var tint: NSColor?
         /// Fade the balance text (states where nothing is expected of you).
         var dim: Bool = false
-        /// Tooltip + VoiceOver description.
+        /// VoiceOver description. No tooltip on the bar: macOS 27.2 leaves status-item
+        /// tooltips stuck on screen, following the pointer.
         var label: String
 
         static let loading = BarLook(symbol: "hourglass", fallback: "⏳", tint: nil, dim: true,
@@ -311,7 +312,6 @@ final class StatusItemController: NSObject {
             .font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold),
             .foregroundColor: faded ? color.withAlphaComponent(0.5) : color,
         ])
-        button.toolTip = look.label
     }
 
     /// An SF Symbol sized to sit next to the 13pt title. Template unless tinted, so
@@ -369,7 +369,7 @@ final class StatusItemController: NSObject {
         if let s = snapshot {
             menu.addItem(header(title))
             // The figures below are the last good ones; say why the icon is ⚠︎
-            // (most often an expired session) instead of only in its tooltip.
+            // (most often an expired session).
             if let err = lastError {
                 addError(err)
                 menu.addItem(.separator())
