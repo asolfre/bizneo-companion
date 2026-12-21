@@ -653,6 +653,7 @@ final class StatusItemController: NSObject {
                 _ = try await client.performChrono(action)
                 self.refresh()   // reload state + balances
             } catch {
+                client.invalidateCookie()
                 // Not `lastError`: that means "the last refresh failed", which the
                 // menu and the reminders read. A failed clock action isn't one.
                 let message = (error as? BizneoError)?.errorDescription ?? error.localizedDescription
@@ -666,9 +667,10 @@ final class StatusItemController: NSObject {
                 alert.alertStyle = .critical
                 if let icon = self.alertIcon("exclamationmark.triangle.fill", color: .systemRed) { alert.icon = icon }
                 alert.runModal()
-                if case .clockStateChanged? = error as? BizneoError {
+                switch error as? BizneoError {
+                case .clockStateChanged?, .notAuthenticated?:
                     self.refresh()   // the menu was out of date; show what Bizneo has now
-                } else {
+                default:
                     self.rebuildMenu(snapshot: self.latest)
                 }
             }
