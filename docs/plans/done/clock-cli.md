@@ -126,7 +126,11 @@ Chrome-access and retry messages; the success lines.
   **Refresh now** showed the break.
 - Refresh ping: a stand-in with the CLI's code (post from a `Task`, `exit` right
   after, main thread in `dispatchMain()`) reached a listener 3 times out of 3 and
-  kept its exit code. The app side is checked with a test build before the PR.
+  kept its exit code. Live, 2026-12-21, with the test build running as the menu-bar
+  app: `--clock in` run from OpenChamber's terminal moved the menu's "Updated" time
+  to that minute without **Refresh now**. That terminal first failed with the
+  Chrome-blocked message and worked once it had its own **Files & Folders → Google
+  Chrome** permission: the permission belongs to each terminal app.
 
 ## Known limits
 
