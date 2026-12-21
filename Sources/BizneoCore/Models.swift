@@ -240,5 +240,25 @@ public enum ChronoAction: Equatable {
         case .checkOut: return status == .working || status == .paused
         }
     }
+
+    /// The status Bizneo's clock is in once this action has gone through.
+    public var resultingStatus: ChronoStatus {
+        switch self {
+        case .checkIn, .resume: return .working
+        case .takeBreak: return .paused
+        case .checkOut: return .stopped
+        }
+    }
+
+    /// UserDefaults key of the project last picked from the menu's Check in submenu.
+    public static let lastProjectIdKey = "lastProjectId"
+
+    /// The project the quick check-in uses, in the menu and in `--clock in`: the one
+    /// last picked from the submenu, then the Settings default. Empty ("No project",
+    /// or a hand-edited default) means none.
+    public static func quickProjectId(lastProjectId: String?, config: Config) -> String? {
+        let id = lastProjectId ?? config.defaultProjectId ?? ""
+        return id.isEmpty ? nil : id
+    }
 }
 
