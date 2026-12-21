@@ -108,8 +108,9 @@ Chrome-access and retry messages; the success lines.
   the app, an unreadable clock as exit 3, the wrong word after a refusal, no project
   in a refused `in`, no retry hint, no 404 hint, the Chrome login hint despite a
   manual cookie, no project in the success line.
-- Changed-line coverage 89 % (83 % without the self-test). Not covered offline:
-  `send` (needs live Bizneo) and the menu's five rewired lines.
+- Changed-line coverage 83 % (74 % without the self-test). Not covered offline:
+  `send` and the refresh ping (both need live Bizneo), and the menu-bar app's
+  listener and five rewired lines; the live checks below cover them.
 - Offline: `--clock`, `--clock junk` and `--clock --demo working` print the usage,
   `--demo working --clock break` and `--clock break --demo` refuse; all exit 2 at
   once, with no Keychain prompt. Through a symlink `--version` shows `+dev` (no
