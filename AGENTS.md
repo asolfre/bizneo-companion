@@ -55,6 +55,13 @@ HTML endpoints**, authenticated by reusing the Chrome session cookie.
   rewrites files it's syncing (an empty `docs/demo 2.gif` after a re-shoot). Check
   `git status` after regenerating images; delete them, never commit them. A
   `git clone` of this checkout once hung for 30+ minutes; a retry worked.
+- Drive has also left stale `*.lock` files under `.git` (seen 2026-12-16, weeks old).
+  A leftover `refs/heads/main.lock` made `main` fall back to an old packed ref, so
+  `git status` listed every later change as staged and the branch as behind; others
+  broke `git pull`'s clean-up (`reflog-expire`) and would block commits. Before
+  deleting one, make sure no git process is running and compare it with its ref
+  (`cat` both): if they differ, `git update-ref` the ref to the lock's commit. Check
+  `git diff --summary` for lost executable bits too (`build_app.sh` lost its own).
 - **Testing a build on recent macOS (seen on 27):** reading Chrome's data needs a
   Files & Folders permission, and macOS ties it to one build (the app is ad-hoc
   signed). A test build won't inherit the installed app's grant, and toggling it on
@@ -118,6 +125,12 @@ It fails unless the tag is `v` + `AppInfo.version` and the app is a release buil
    no `gh auth switch`). A lightweight tag works too, but then the release notes are
    the commit message.
 
+Tag the merged commit by its SHA (`git tag -a vX.Y.Z … <sha>`), not `main`'s tip:
+another PR can land between the merge and the tag (#30 did, 2026-12-21). A patch
+release while a feature PR also bumps the version leaves that PR conflicting on
+`AppInfo.version` (0.6.1 vs #31's 0.7.0): merge `main` into it, keep the higher
+version, and let its release notes cover everything merged after the patch tag.
+
 Before changing packaging, test it without publishing: run `release.yml`'s steps in
 a fresh clone with a local tag (`GITHUB_REF_NAME`, `RUNNER_TEMP` and `GITHUB_ENV` set
 by hand), then mark the zip and DMG as downloaded
@@ -165,6 +178,11 @@ folders, even after `lsregister`.
   `TimesheetParser`.
 - **Plans are tracked docs, not scratch files.** New feature plans go straight to
   `docs/plans/pending/`, never the repo root.
+- **No tooltip on the status item** (`statusItem.button.toolTip`). On macOS 27.2 it
+  can stick on screen after the pointer leaves and jumps to the pointer each time it's
+  set again, and the bar re-renders every second while clocked in (Apple Developer
+  Forums thread 856187; removed in #32). `--demo` doesn't reproduce it. Menu-row
+  tooltips stay: the reports are about status items only.
 
 ## Data / privacy
 

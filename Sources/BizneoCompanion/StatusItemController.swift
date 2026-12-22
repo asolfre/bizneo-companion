@@ -236,7 +236,8 @@ final class StatusItemController: NSObject {
         var tint: NSColor?
         /// Fade the balance text (states where nothing is expected of you).
         var dim: Bool = false
-        /// Tooltip + VoiceOver description.
+        /// VoiceOver description. No tooltip on the bar: macOS 27.2 leaves status-item
+        /// tooltips stuck on screen, following the pointer.
         var label: String
 
         static let loading = BarLook(symbol: "hourglass", fallback: "⏳", tint: nil, dim: true,
@@ -325,7 +326,6 @@ final class StatusItemController: NSObject {
             .font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold),
             .foregroundColor: faded ? color.withAlphaComponent(0.5) : color,
         ])
-        button.toolTip = look.label
     }
 
     /// An SF Symbol sized to sit next to the 13pt title. Template unless tinted, so
@@ -383,7 +383,7 @@ final class StatusItemController: NSObject {
         if let s = snapshot {
             menu.addItem(header(title))
             // The figures below are the last good ones; say why the icon is ⚠︎
-            // (most often an expired session) instead of only in its tooltip.
+            // (most often an expired session).
             if let err = lastError {
                 addError(err)
                 menu.addItem(.separator())
@@ -667,6 +667,7 @@ final class StatusItemController: NSObject {
                 _ = try await client.performChrono(action)
                 self.refresh()   // reload state + balances
             } catch {
+                client.invalidateCookie()
                 // Not `lastError`: that means "the last refresh failed", which the
                 // menu and the reminders read. A failed clock action isn't one.
                 let message = (error as? BizneoError)?.errorDescription ?? error.localizedDescription
@@ -680,9 +681,10 @@ final class StatusItemController: NSObject {
                 alert.alertStyle = .critical
                 if let icon = self.alertIcon("exclamationmark.triangle.fill", color: .systemRed) { alert.icon = icon }
                 alert.runModal()
-                if case .clockStateChanged? = error as? BizneoError {
+                switch error as? BizneoError {
+                case .clockStateChanged?, .notAuthenticated?:
                     self.refresh()   // the menu was out of date; show what Bizneo has now
-                } else {
+                default:
                     self.rebuildMenu(snapshot: self.latest)
                 }
             }

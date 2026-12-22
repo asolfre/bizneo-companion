@@ -456,6 +456,10 @@ enum SelfTest {
         check(!login(200, "/chrono/1/hub_chrono", hub), "real hub_chrono page → logged in")
         check(!login(200, "/time-attendance/my-logs/1", logs), "real my-logs page → logged in")
         check(!login(500, "/chrono/1/hub_chrono", ""), "500 is an HTTP error, not a login page")
+        let transport = { BizneoClient.transportError(URLError($0)).errorDescription ?? "" }
+        check(transport(.httpTooManyRedirects) == BizneoError.notAuthenticated.errorDescription,
+              "redirect loop → not logged in", transport(.httpTooManyRedirects))
+        check(transport(.timedOut).hasPrefix("Network error"), "timeout stays a network error", transport(.timedOut))
 
         // Guards the constant build_app.sh scrapes for the Info.plist version.
         print("app info:")
