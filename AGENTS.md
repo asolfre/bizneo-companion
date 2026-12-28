@@ -28,7 +28,10 @@ HTML endpoints**, authenticated by reusing the Chrome session cookie.
   the Keychain or the network. Every other `--clock` run is the user's, from a built
   `.app` in Terminal. Outside a bundle (`swift run`, a symlink or a copy; `--version`
   shows `+dev`) UserDefaults is another domain without the menu's last project, so
-  `--clock in` refuses to run there.
+  `--clock in` refuses to run there. Even when the user asks an agent to clock
+  ("start a break"), hand them the menu action or the Terminal command: an agent's
+  run shows the Keychain prompt where the user may not see it, and on 2026-12-22 it
+  waited 3+ minutes, then failed "Keychain access … was denied", nothing sent.
 - **Don't build with the Command Line Tools alone.** Since CLT 27.0 the macOS 27
   SDK's SwiftUI needs the `SwiftUIMacros` compiler plugin, which only Xcode ships:
   every `@State` fails with "plugin for module 'SwiftUIMacros' not found", and

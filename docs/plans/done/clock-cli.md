@@ -10,7 +10,7 @@ a break, resume or check out.
 
 ## Findings
 
-- `BizneoClient.performChrono` (`BizneoClient.swift:309`) already re-reads Bizneo's
+- `BizneoClient.performChrono` (`BizneoClient.swift:320`) already re-reads Bizneo's
   clock, refuses an action the state no longer allows (`ChronoAction.isAllowed`,
   `Models.swift:235`) and sends the request the web app sends. A CLI only needs to
   map a word to a `ChronoAction` and report the outcome.
