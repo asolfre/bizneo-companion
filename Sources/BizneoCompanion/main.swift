@@ -7,6 +7,7 @@ import BizneoCore
 //   • --probe / --once   → fetch once, print a text report, exit (for validation from Terminal)
 //   • --dump             → (with --probe) also write raw HTML of each endpoint to /tmp for debugging
 //   • --version / -v     → print the version and exit
+//   • --clock <word>     → one clock action (in|break|resume|out), then exit (see ClockCLI.swift)
 //   • --demo [state]     → run the menu-bar agent on the test fixtures (see Demo.swift)
 
 let args = Set(CommandLine.arguments.dropFirst())
@@ -20,6 +21,10 @@ if let idx = CommandLine.arguments.firstIndex(of: "--selftest") {
 if args.contains("--version") || args.contains("-v") {
     print("\(AppInfo.name) \(AppInfo.displayVersion)")
     exit(0)
+}
+
+if let i = CommandLine.arguments.firstIndex(of: "--clock") {
+    ClockCLI.run(CommandLine.arguments.dropFirst(i + 1).first)
 }
 
 if args.contains("--probe") || args.contains("--once") {

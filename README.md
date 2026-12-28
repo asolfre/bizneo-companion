@@ -52,6 +52,7 @@ orange:
 | 🔄 **Auto‑refresh** | Every 10 min (configurable) + on demand |
 | ⚙️ **Settings window** | Every option in a real form — no JSON editing, applies without a restart |
 | 🔔 **Check‑in reminders** | A notification with a **Check in** (or **Resume**) button when you haven't started, checked out early, or are still on a break, inside time windows you choose. **Not today** silences it until tomorrow. |
+| ⌨️ **Command line** | `--clock in`, `break`, `resume` or `out` from Terminal, for an alias or a script. See [From the command line](#from-the-command-line). |
 | 💬 **Slack sync** *(optional)* | Mirrors working / on a break / off into your Slack status and/or presence — never overwrites a status you set yourself. See [Slack sync](#slack-sync). |
 | 🪶 **Tiny & native** | Swift menu‑bar agent, no Dock icon, no Electron |
 
@@ -164,6 +165,31 @@ and the **Check in** submenu lists them all:
   <source media="(prefers-color-scheme: dark)" srcset="docs/not-checked-in-dark.png">
   <img alt="The menu when not clocked in: Not clocked in, missing 8:00 today, then Check in with a project" src="docs/not-checked-in-light.png" width="524">
 </picture>
+
+## From the command line
+
+*Version 0.7.0 and later.* The menu's clock actions also run from Terminal:
+
+```bash
+/Applications/BizneoCompanion.app/Contents/MacOS/BizneoCompanion --clock in   # or break, resume, out
+alias bz='/Applications/BizneoCompanion.app/Contents/MacOS/BizneoCompanion --clock'   # then: bz out
+```
+
+- It sends what the menu sends and checks Bizneo's clock first, so a second `in`
+  sends nothing. `in` uses the menu's quick check-in project; `out` asks no
+  confirmation. Use the full path or an alias: from a symlink or a copy, `in`
+  refuses to run, because it can't see the menu's last project.
+- Nothing runs while Settings → Clock → **Show clock in/out actions** is off.
+- Exit codes: `0` done, confirmed by reading the clock again; `1` failed (the
+  message says why); `2` not run (unknown word, or Settings); `3` nothing sent,
+  because the clock isn't where the action fits (the message says which word does).
+- The first run may stop at "macOS is blocking access to Chrome's data". Allow
+  **Google Chrome** under your terminal app in System Settings → Privacy & Security →
+  **Files & Folders**, then run it again. Each run reads the cookie afresh, so the
+  Keychain asks every time unless you choose **Always Allow**.
+- A running menu-bar app refreshes right after, so the bar, Slack and the reminders
+  follow within seconds. If the app isn't running, a Slack status it set can stay
+  up to twice the refresh interval.
 
 ## Privacy & security
 
@@ -297,8 +323,8 @@ revoke: **Clear** + **Save** in Settings, or remove the app in Slack.
 
 **Do I need an API token or admin access?** No — it reuses your normal Chrome login.
 
-**Will it change my data?** Only when *you* click a clock action. The balance views
-are read‑only.
+**Will it change my data?** Only when *you* click a clock action or run `--clock`. The
+balance views are read‑only.
 
 **It says "Not logged in"?** Your Bizneo session expired — open Bizneo in Chrome and
 log in; the app picks the new cookie up on the next refresh.
@@ -346,7 +372,7 @@ BizneoCompanion.app/Contents/MacOS/BizneoCompanion \
 ```
 
 Project layout: `Sources/BizneoCore` (parsing, models, client, cookie decrypt),
-`Sources/BizneoCompanion` (menu‑bar UI, probe, self‑test, and `--demo`, which draws the
+`Sources/BizneoCompanion` (menu‑bar UI, `--clock`, probe, self‑test, and `--demo`, which draws the
 menu from the fixtures; the screenshots come from it, see [`docs/`](docs/README.md)).
 </details>
 

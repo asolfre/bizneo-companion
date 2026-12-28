@@ -71,11 +71,7 @@ enum Demo {
     /// A clock action, applied in memory only, at the snapshot's own (fixed) time.
     static func perform(_ action: ChronoAction, on snap: Snapshot) -> Snapshot {
         var s = snap
-        switch action {
-        case .checkIn, .resume: s.chrono?.status = .working
-        case .takeBreak: s.chrono?.status = .paused
-        case .checkOut: s.chrono?.status = .stopped
-        }
+        s.chrono?.status = action.resultingStatus
         if action != .checkOut { s.chrono?.startedAt = stamp(s.generatedAt) }
         return s
     }
