@@ -41,7 +41,13 @@ HTML endpoints**, authenticated by reusing the Chrome session cookie.
   checks. CI runs only on PRs and `main`, not on branch pushes. If that image queues
   repeatedly or breaks, fall back in **both** `ci.yml` and `release.yml` at once:
   `runs-on: macos-26`, `DEVELOPER_DIR` → that image's `Xcode_26.x.app`, and the
-  version check pattern to match (`'^Xcode 26\.x'`).
+  version check pattern to match (`'^Xcode 26\.x'`). When the image gets no machine,
+  the check shows as failed after 15 minutes, but the job was cancelled before any
+  step ran: `gh run view --log-failed` prints nothing, and only the job's annotation
+  says why ("The job was not acquired by Runner of type hosted even after multiple
+  attempts"; `gh api repos/{owner}/{repo}/check-runs/<job id>/annotations`). One
+  `gh run rerun <run id>` (a `gh` write, so as `asolfre`) passed (2026-12-25); fall
+  back only if it happens again.
 - Package the app: `./build_app.sh` → release build + assembles & ad-hoc-signs
   `BizneoCompanion.app` at repo root (`LSUIElement` agent, no Dock icon).
   `UNIVERSAL=1 ./build_app.sh` builds arm64 + x86_64 (CI and releases do). Nothing
